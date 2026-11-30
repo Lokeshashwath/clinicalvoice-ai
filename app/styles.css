@@ -177,3 +177,4 @@ footer svg{flex:none}
 /* Recording shortcut hint under each microphone */
 .record-shortcut{font-size:11px;color:var(--muted)}
 .record-shortcut kbd{display:inline-block;min-width:20px;padding:1px 6px;margin:0 2px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:white;font:600 11px/1.5 inherit;text-align:center;color:var(--text,#0f172a)}
+.hydrating{min-height:100vh;background:#f8fafc}

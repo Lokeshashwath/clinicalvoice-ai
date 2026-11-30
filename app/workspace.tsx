@@ -11,6 +11,7 @@ import { conversation, sharedConversation } from '../lib/samples';
 import type { Turn } from '../lib/samples';
 import type { Kind, Language } from '../lib/clinical';
 import { getAccessCode, setAccessCode } from './voice';
+import { clearSaved, useHydrated, usePersistentState } from './persist';
 
 export type Mode='Sample demo'|'Live AI';
 type Page='overview'|'translator'|Kind;
@@ -45,26 +46,30 @@ const scenarios=[
   {id:'prescription',page:'prescription',label:'Doctor-dictated prescription'},
   {id:'discharge',page:'discharge',label:'Hospital discharge summary'},
 ] as const;
+/** The saved session exists only in the browser, so the workspace renders after hydration (see app/persist.ts). */
+function Hydrated({children}:{children:React.ReactNode}) {
+  return useHydrated()?children:<div className="hydrating" aria-busy="true"/>;
+}
 export default function Workspace({liveConfigured,accessRequired=false}:{liveConfigured:boolean;accessRequired?:boolean}) {
-  return <AppRouterCacheProvider options={{enableCssLayer:true}}><ThemeProvider theme={theme}><CssBaseline/><Shell liveConfigured={liveConfigured} accessRequired={accessRequired}/></ThemeProvider></AppRouterCacheProvider>;
+  return <AppRouterCacheProvider options={{enableCssLayer:true}}><ThemeProvider theme={theme}><CssBaseline/><Hydrated><Shell liveConfigured={liveConfigured} accessRequired={accessRequired}/></Hydrated></ThemeProvider></AppRouterCacheProvider>;
 }
 function Shell({liveConfigured,accessRequired}:{liveConfigured:boolean;accessRequired:boolean}) {
   // The Live AI access code a visitor entered, kept for this browser tab only (see app/voice.tsx).
   const [accessCode,setAccessCodeState]=useState(getAccessCode);
-  const [page,setPage]=useState<Page>('overview');
-  const [mode,setMode]=useState<Mode>(liveConfigured&&!accessRequired?'Live AI':'Sample demo');
-  const [scenario,setScenario]=useState('');
-  const [launch,setLaunch]=useState('kn');
-  const [revision,setRevision]=useState(0);
+  const [page,setPage]=usePersistentState<Page>('page','overview');
+  const [mode,setMode]=usePersistentState<Mode>('mode',liveConfigured&&!accessRequired?'Live AI':'Sample demo');
+  const [scenario,setScenario]=usePersistentState('scenario','');
+  const [launch,setLaunch]=usePersistentState('launch','kn');
+  const [revision,setRevision]=usePersistentState('revision',0);
   const [panel,setPanel]=useState<'settings'|'profile'|null>(null);
   const [menuOpen,setMenuOpen]=useState(false);
   const [registering,setRegistering]=useState(false);
-  const [registered,setRegistered]=useState<PatientRegistration|null>(null);
-  const [turns,setTurns]=useState<Turn[]>([]);
-  const [doctorLanguage,setDoctorLanguage]=useState<Language>('en');
-  const [patientLanguage,setPatientLanguage]=useState<Language>('kn');
-  const [consultationReport,setConsultationReport]=useState<string|null>(null);
-  const [prescriptionSource,setPrescriptionSource]=useState('');
+  const [registered,setRegistered]=usePersistentState<PatientRegistration|null>('registered',null);
+  const [turns,setTurns]=usePersistentState<Turn[]>('turns',[]);
+  const [doctorLanguage,setDoctorLanguage]=usePersistentState<Language>('doctorLanguage','en');
+  const [patientLanguage,setPatientLanguage]=usePersistentState<Language>('patientLanguage','kn');
+  const [consultationReport,setConsultationReport]=usePersistentState<string|null>('consultationReport',null);
+  const [prescriptionSource,setPrescriptionSource]=usePersistentState('prescriptionSource','');
   function navigate(next:Page, sample='') {
     setConsultationReport(null);setPrescriptionSource('');setPage(next);setScenario(sample);setRevision(value=>value+1);setMenuOpen(false);
   }
@@ -78,7 +83,7 @@ function Shell({liveConfigured,accessRequired}:{liveConfigured:boolean;accessReq
     }
     setMode('Sample demo');navigate(selected.page,selected.id);
   }
-  function reset() {setRegistered(null);setTurns([]);setDoctorLanguage('en');setPatientLanguage('kn');setMode(liveConfigured&&!accessRequired?'Live AI':'Sample demo');setLaunch('kn');setPanel(null);navigate('overview');}
+  function reset() {clearSaved();setRegistered(null);setScenario('');setConsultationReport(null);setPrescriptionSource('');setRevision(value=>value+1);setTurns([]);setDoctorLanguage('en');setPatientLanguage('kn');setMode(liveConfigured&&!accessRequired?'Live AI':'Sample demo');setLaunch('kn');setPanel(null);navigate('overview');}
   function openReport() {
     const dialogue=turns.filter(turn=>!turn.flags.length).map(turn=>turn.speaker+': '+turn.original+(turn.translated?'\nTranslation ('+turn.to+'): '+turn.translated:''));
     const intake=registered&&mode==='Live AI'?patientIntake(registered):[];
@@ -93,7 +98,7 @@ function Shell({liveConfigured,accessRequired}:{liveConfigured:boolean;accessReq
       <a className="brand" href="#" onClick={event=>{event.preventDefault();navigate('overview');}}><span className="brand-mark"><Activity size={23}/></span><span>{name}<small>Clinical workspace</small></span></a>
       <div className="side-label">WORKSPACE</div>
       <nav aria-label="Workspace">{navigation.map(item=><button key={item.id} className={page===item.id?'nav-link selected':'nav-link'} aria-current={page===item.id?'page':undefined} onClick={()=>navigate(item.id)}><item.icon size={18}/><span>{item.nav}</span>{page===item.id&&<ChevronRight className="nav-arrow" size={15}/>}</button>)}</nav>
-      <div className="side-bottom"><div className="side-note"><ShieldCheck size={18}/><div><strong>Demonstration workspace</strong><span>Use synthetic patient information only.</span></div></div><button className="nav-link" onClick={reset}><RotateCcw size={17}/>Reset demo</button></div>
+      <div className="side-bottom"><div className="side-note"><ShieldCheck size={18}/><div><strong>Demonstration workspace</strong><span>Use synthetic patient information only. Saved in this browser until you reset the demo.</span></div></div><button className="nav-link" onClick={reset}><RotateCcw size={17}/>Reset demo</button></div>
     </aside>
     <div className="main-shell">
       <AppBar position="sticky" elevation={0} color="inherit" className="topbar"><div className="topbar-inner"><div className="topbar-title"><IconButton className="mobile-menu" aria-label="Open menu" onClick={()=>setMenuOpen(true)}><Menu size={21}/></IconButton><span>{current.nav}</span></div><div className="top-actions">
@@ -112,7 +117,7 @@ function Shell({liveConfigured,accessRequired}:{liveConfigured:boolean;accessReq
           <div className="feature-grid">{workflows.map(item=><article key={item.id} className="feature-card"><div className={'feature-icon '+item.color}><item.icon size={23}/></div><h3>{item.title}</h3><p>{item.description}</p><Button endIcon={<ArrowRight size={16}/>} onClick={()=>navigate(item.id)}>{item.action}</Button></article>)}</div></section>
           <div className="overview-bottom"><section className="card workflow-card"><div className="section-heading"><div><h2>How it works</h2><p>From speech to a clinician-reviewed result.</p></div></div><div className="steps">{[{icon:Mic,label:'Speak'},{icon:AudioLines,label:'Understand'},{icon:ArrowDownUp,label:'Translate or generate'},{icon:ShieldCheck,label:'Review'}].map((step,index)=><div className="step" key={step.label}><span className="step-icon"><step.icon size={18}/></span><strong>{step.label}</strong>{index<3&&<ChevronRight size={15} className="step-arrow"/>}</div>)}</div></section>
           <section className="card scenario-card"><div className="section-heading"><div><h2><FlaskConical size={19}/> Demo scenarios</h2><p>Explore a synthetic example in one click.</p></div></div><div className="launch"><TextField select size="small" value={launch} onChange={event=>setLaunch(event.target.value)} aria-label="Select demo scenario" slotProps={{select:{inputProps:{'aria-label':'Select demo scenario'}}}}>{scenarios.map(item=><MenuItem key={item.id} value={item.id}>{item.label}</MenuItem>)}</TextField><Button variant="outlined" endIcon={<ArrowRight size={16}/>} onClick={launchDemo}>Launch</Button></div></section></div>
-        </>:page==='translator'?<Translator key={revision} mode={mode} liveConfigured={liveConfigured} registered={registered} history={turns} setHistory={setTurns} doctor={doctorLanguage} patient={patientLanguage} setDoctor={setDoctorLanguage} setPatient={setPatientLanguage} onRegister={()=>setRegistering(true)} onReport={openReport} onPrescription={source=>{navigate('prescription');setPrescriptionSource(source);}}/>:<Documents key={revision} mode={mode} kind={page} scenario={scenario} liveConfigured={liveConfigured} registered={registered} consultationReport={consultationReport} prescriptionSource={prescriptionSource}/>}
+        </>:page==='translator'?<Translator key={revision} mode={mode} liveConfigured={liveConfigured} registered={registered} history={turns} setHistory={setTurns} doctor={doctorLanguage} patient={patientLanguage} setDoctor={setDoctorLanguage} setPatient={setPatientLanguage} onRegister={()=>setRegistering(true)} onReport={openReport} onPrescription={source=>{navigate('prescription');setPrescriptionSource(source);}}/>:<Documents key={revision} revision={revision} mode={mode} kind={page} scenario={scenario} liveConfigured={liveConfigured} registered={registered} consultationReport={consultationReport} prescriptionSource={prescriptionSource}/>}
         <footer><ShieldCheck size={15}/> Demonstration prototype · Synthetic data only · Clinician review required.</footer>
       </main>
     </div>

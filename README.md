@@ -68,8 +68,9 @@ voice ("Tablet Amlodipine" was once heard as "omeprazole"), which is why every m
 - **Prescriptions are grounded.** Each medicine field must appear in the doctor's own words, or it is cleared and
   flagged for confirmation.
 - **Review before export.** Every document is an AI draft until the clinician reviews and approves it.
-- **Privacy.** Audio and transcripts live only in the browser session; server logs record the request type, status
-  and time, never audio, text or model output. Keys stay on the server.
+- **Privacy.** The workspace (transcripts, drafts, form fields; never audio) is saved only in your own browser, so a
+  refresh loses nothing; **Reset demo** clears it. Nothing is stored on the server; server logs record the request
+  type, status and time, never audio, text or model output. Keys stay on the server.
 
 ## How it works
 
@@ -132,7 +133,7 @@ Nine unit tests cover draft validation, prescription grounding, number checks ac
 
 ## Limitations
 
-- A demonstration: no accounts, no database; the session lives in the browser tab.
+- A demonstration: no accounts, no database; the session is saved in the browser it was used in.
 - Drug interactions and dose ranges are not checked; medicine names are not matched to a catalogue.
 - Kannada and Hindi output should be reviewed by native speakers before clinical use.
 - PDFs use built-in fonts best suited to English text.

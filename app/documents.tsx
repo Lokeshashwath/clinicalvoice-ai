@@ -9,6 +9,7 @@ import { consultationDraft, sampleDraft, sampleText } from '../lib/samples';
 import type { Mode } from './workspace';
 import { patientIntake } from './patient-registration';
 import type { PatientRegistration } from './patient-registration';
+import { usePersistentState } from './persist';
 import { copyText, Recorder, send, transcribe, useRecorder, useShortcut } from './voice';
 
 const config={
@@ -17,19 +18,21 @@ const config={
   discharge:{title:'Discharge Summary',draft:'Discharge Summary',description:'Organize your dictated admission and discharge details into a reviewable summary.',label:'Admission and discharge notes',icon:FileText,color:'amber'},
 };
 const blankPatient={patient:'',age:'',date:'',doctor:''};
-export function Documents({kind,mode,scenario,liveConfigured,registered,consultationReport,prescriptionSource}:{kind:Kind;mode:Mode;scenario:string;liveConfigured:boolean;registered:PatientRegistration|null;consultationReport:string|null;prescriptionSource:string}) {
+export function Documents({kind,revision=0,mode,scenario,liveConfigured,registered,consultationReport,prescriptionSource}:{kind:Kind;revision?:number;mode:Mode;scenario:string;liveConfigured:boolean;registered:PatientRegistration|null;consultationReport:string|null;prescriptionSource:string}) {
+  // Saved per page and per hand-off (revision): new content pushed into this page starts fresh.
+  const saved=(name:string)=>'doc:'+kind+':'+revision+':'+name;
   const settings=config[kind];
   const sample=mode==='Sample demo';
-  const [input,setInput]=useState(consultationReport??(scenario?sampleText[kind]:prescriptionSource));
-  const [draft,setDraft]=useState<Draft|null>(scenario?sampleDraft(kind,false):null);
-  const [soap,setSoap]=useState(false);
+  const [input,setInput]=usePersistentState(saved('input'),consultationReport??(scenario?sampleText[kind]:prescriptionSource));
+  const [draft,setDraft]=usePersistentState<Draft|null>(saved('draft'),scenario?sampleDraft(kind,false):null);
+  const [soap,setSoap]=usePersistentState(saved('soap'),false);
   const [busy,setBusy]=useState(false);
-  const [approved,setApproved]=useState(false);
+  const [approved,setApproved]=usePersistentState(saved('approved'),false);
   const [preview,setPreview]=useState(false);
   const [review,setReview]=useState(false);
   const [error,setError]=useState('');
   const [notice,setNotice]=useState('');
-  const [patient,setPatient]=useState(registered?{...blankPatient,patient:registered.name,age:registered.age}:scenario&&kind==='prescription'?{...blankPatient,patient:'Maya Rao',age:'34'}:blankPatient);
+  const [patient,setPatient]=usePersistentState(saved('patient'),registered?{...blankPatient,patient:registered.name,age:registered.age}:scenario&&kind==='prescription'?{...blankPatient,patient:'Maya Rao',age:'34'}:blankPatient);
   const sampleSource=consultationReport??sampleText[kind];
   const getSampleDraft=(soapFormat:boolean)=>consultationReport!==null?consultationDraft(soapFormat):sampleDraft(kind,soapFormat);
   const pending=useRef<AbortController|null>(null);
