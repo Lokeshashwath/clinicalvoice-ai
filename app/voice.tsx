@@ -163,7 +163,7 @@ export function Wave({active=false}:{active?:boolean}) {
   const reduced=useReducedMotion();
   return <div className="wave" aria-hidden="true">{heights.map((height,index)=><motion.i key={index} style={{height}} animate={{scaleY:active&&!reduced?[0.45,1.3,0.65]:1}} transition={{duration:.58+(index%4)*.12,repeat:active&&!reduced?Infinity:0}} />)}</div>;
 }
-export function Recorder({recorder,disabled,label='Record audio',canPause=false,status,shortcut}:{recorder:ReturnType<typeof useRecorder>;disabled?:boolean;label?:string;canPause?:boolean;status?:string;shortcut?:{key:string;label:string}}) {
+export function Recorder({recorder,disabled,label='Record audio',canPause=false,status,shortcut,offline=false}:{recorder:ReturnType<typeof useRecorder>;disabled?:boolean;label?:string;canPause?:boolean;status?:string;shortcut?:{key:string;label:string};offline?:boolean}) {
   const running=recorder.state==='Listening'||recorder.state==='Paused';
   const pending=recorder.state==='Requesting microphone'||recorder.state==='Transcribing';
   const time=Math.floor(recorder.seconds/60).toString().padStart(2,'0')+':'+(recorder.seconds%60).toString().padStart(2,'0');
@@ -171,7 +171,7 @@ export function Recorder({recorder,disabled,label='Record audio',canPause=false,
     <Wave active={recorder.state==='Listening'}/>
     <button type="button" className={'mic '+(running?'mic-running':'')} aria-label={running?'Stop recording':label} aria-keyshortcuts={shortcut?.key} onClick={recorder.toggle} disabled={pending||disabled}>{pending?<CircularProgress size={24} color="inherit"/>:running?<Square size={22} fill="currentColor"/>:<Mic size={26}/>}</button>
     <span className="record-label" role="status">{status|| (recorder.state==='Ready'?'Ready':recorder.state)}{(running||recorder.seconds>0)&&' · '+time}</span>
-    {shortcut&&!disabled&&<span className="record-shortcut">Press <kbd>{shortcut.label}</kbd> to {running?'stop':'talk'}</span>}
+    {shortcut&&<span className={'record-shortcut'+(disabled&&!running?' dim':'')}>{offline?<><kbd>{shortcut.label}</kbd> works in Live AI</>:<>Press <kbd>{shortcut.label}</kbd> to {running?'stop':'talk'}</>}</span>}
     {canPause&&running&&<Button size="small" startIcon={recorder.state==='Paused'?<Play size={15}/>:<Pause size={15}/>} onClick={recorder.pause}>{recorder.state==='Paused'?'Resume':'Pause'}</Button>}
   </div>;
 }

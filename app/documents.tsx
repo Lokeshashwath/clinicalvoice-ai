@@ -53,7 +53,7 @@ export function Documents({kind,revision=0,mode,scenario,liveConfigured,register
     setDraft(null);setApproved(false);
   },setError);
   // Keyboard: R starts and stops recording (not while typing in a field).
-  useShortcut('r',recorder.toggle,!sample&&liveConfigured&&!busy);
+  useShortcut('r',!sample&&liveConfigured?recorder.toggle:()=>setNotice('Recording works in Live AI: open Settings, enter the access code if asked, and choose Live AI.'),!busy);
   const recording=recorder.state!=='Ready';
   const labels=kind==='prescription'?[]:soap&&kind==='scribe'?sections.soap:sections[kind];
   const missingFields=draft?.medicines.flatMap((med,index)=>{
@@ -98,7 +98,7 @@ export function Documents({kind,revision=0,mode,scenario,liveConfigured,register
     catch{setError('The PDF could not be downloaded. Please retry.');}
   }
   return <>
-    <header className="page-heading"><div className={'feature-icon '+settings.color}><settings.icon size={24}/></div><div><h1>{settings.title}</h1><p>{settings.description}</p></div></header>
+    <header className="page-heading"><div className={'feature-icon '+settings.color}><settings.icon size={24}/></div><div><h1>{settings.title}</h1><p>{settings.description}</p></div><p className="shortcut-legend" aria-label="Keyboard shortcut"><kbd>R</kbd> record</p></header>
     {registered&&<Alert severity="info">Demo patient {registered.name}{registered.age&&' · Age '+registered.age}</Alert>}
     {consultationReport!==null&&<Alert severity="info">This report uses the consultation transcript. Check the source and review the draft before exporting.</Alert>}
     {prescriptionSource&&<Alert severity="info">Confirm that the selected doctor turn contains an explicit medication order. Edit the source before generating the draft.</Alert>}
@@ -107,7 +107,7 @@ export function Documents({kind,revision=0,mode,scenario,liveConfigured,register
     <div className={'document-grid '+(kind==='prescription'?'prescription-grid':'')}>
       <section className="card input-card"><div className="section-heading"><div><h2>{kind==='scribe'?'Consultation workspace':'Source details'}</h2><p>Record your voice or enter synthetic information manually.</p></div></div>
         <div className="patient-fields">{detailFields.map(field=><TextField key={field.key} size="small" type={field.key==='date'?'date':field.key==='age'?'number':'text'} label={field.label} value={patient[field.key]??''} disabled={busy} onChange={event=>{setPatient({...patient,[field.key]:event.target.value});setApproved(false);}} slotProps={field.key==='date'?{inputLabel:{shrink:true}}:undefined}/>)}</div>
-        <Recorder recorder={recorder} disabled={sample||!liveConfigured||busy} canPause={kind==='scribe'} shortcut={{key:'R',label:'R'}} status={sample?'Switch to Live AI in Settings to record':undefined}/>
+        <Recorder recorder={recorder} disabled={sample||!liveConfigured||busy} canPause={kind==='scribe'} offline={sample||!liveConfigured} shortcut={{key:'R',label:'R'}} status={sample?'Switch to Live AI in Settings to record':undefined}/>
         {kind==='scribe'&&<TextField select fullWidth size="small" label="Note format" value={soap?'soap':'structured'} disabled={busy||recording} onChange={event=>{const next=event.target.value==='soap';setSoap(next);setApproved(false);setDraft(sample&&input===sampleSource?getSampleDraft(next):null);}}><MenuItem value="structured">Structured clinical note</MenuItem><MenuItem value="soap">SOAP</MenuItem></TextField>}
         <TextField multiline minRows={5} fullWidth label={settings.label} value={input} disabled={busy||recording} onChange={event=>{setInput(event.target.value);setDraft(null);setApproved(false);}} error={!sample&&input.length>12000} helperText={kind==='prescription'?'Enter only medication orders confirmed by the doctor.':!sample&&input.length>12000?'Shorten the source to 12,000 characters before generating.':undefined} slotProps={{htmlInput:{readOnly:sample}}}/>
         <Button variant="contained" startIcon={<Sparkles size={17}/>} disabled={!canGenerate} onClick={()=>void generate()}>{busy?'Generating…':kind==='prescription'?'Generate prescription':kind==='discharge'?'Generate discharge summary':'Generate notes'}</Button>
