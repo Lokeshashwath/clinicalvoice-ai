@@ -178,3 +178,61 @@ footer svg{flex:none}
 .record-shortcut{font-size:11px;color:var(--muted)}
 .record-shortcut kbd{display:inline-block;min-width:20px;padding:1px 6px;margin:0 2px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:white;font:600 11px/1.5 inherit;text-align:center;color:var(--text,#0f172a)}
 .hydrating{min-height:100vh;background:#f8fafc}
+
+/* ---------- Draft editing: evidence, frequency shorthand, explain panel ---------- */
+.draft-field{display:grid;gap:4px}
+.evidence{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px;margin:0 2px 4px;font-size:11.5px;color:var(--muted)}
+.evidence span{font-size:10px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:#0d9488}
+.evidence q{background:#f0fdfa;border:1px solid #ccfbf1;border-radius:6px;padding:1px 6px;font-style:italic;color:#0f766e}
+.freq-code{display:inline-block;margin-top:4px;padding:1px 7px;border-radius:999px;background:#eef2ff;color:#3730a3;font-size:11px;font-weight:700;letter-spacing:.04em}
+.explain-card{display:grid;gap:10px;margin-top:6px;padding:14px;border:1px solid #ccfbf1;border-radius:12px;background:linear-gradient(180deg,#f0fdfa,#fff)}
+.explain-head{display:flex;gap:10px;align-items:center}.explain-head h3{margin:0;font-size:14px}.explain-head p{margin:2px 0 0;color:var(--muted);font-size:12px}
+.explain-text{padding:10px 12px;border-radius:10px;background:white;border:1px solid var(--line);font-size:15px;line-height:1.7}
+.explain-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+/* ---------- The document sheet (preview and print) ---------- */
+.document-dialog .MuiDialogContent-root{background:#eef2f6}
+.doc-sheet{max-width:794px;margin:12px auto 4px;background:white;color:#0f172a;border-radius:6px;box-shadow:0 6px 28px #0f172a1f;padding:0 44px 28px;font-size:13.5px;line-height:1.55;position:relative;overflow:hidden}
+.doc-sheet::before{content:"";position:absolute;inset:0 0 auto;height:6px;background:linear-gradient(90deg,#0d9488,#2563eb)}
+.doc-letterhead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding:26px 0 14px;border-bottom:1px solid #e2e8f0}
+.doc-brand{display:flex;gap:12px;align-items:center}.doc-brand strong{display:block;font-size:18px;letter-spacing:-.02em}.doc-brand span{color:#64748b;font-size:11.5px}
+.doc-logo{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:#0d9488;color:white;font-size:22px;font-weight:700}
+.doc-doctor{text-align:right}.doc-doctor strong{display:block;font-size:14px}.doc-doctor span{color:#64748b;font-size:11.5px}
+.doc-title-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:18px 0 12px}
+.doc-title-row h1{margin:0;font-size:24px;letter-spacing:-.025em}
+.doc-status{font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;padding:4px 10px;border-radius:999px}
+.doc-status.ok{background:#ccfbf1;color:#0f766e}.doc-status.draft{background:#fef3c7;color:#92400e}
+.doc-patient{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:2px 16px;margin:0 0 16px;padding:10px 14px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0}
+.doc-patient dt{font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#64748b}.doc-patient dd{margin:0;font-weight:600}
+.doc-alerts p{margin:0 0 6px;padding:8px 12px;border-radius:8px;font-weight:600}.doc-alerts .error{background:#fee2e2;color:#991b1b}.doc-alerts .warning{background:#fef3c7;color:#92400e}
+.doc-flags{margin:0 0 14px;padding:10px 14px;border-left:3px solid #f59e0b;background:#fffbeb;border-radius:0 8px 8px 0;color:#92400e;font-size:12.5px}.doc-flags ul{margin:4px 0 0;padding-left:18px}
+.doc-rx{display:grid;grid-template-columns:44px 1fr;gap:4px 10px;align-items:start}
+.doc-rx-mark{font-size:38px;line-height:1;color:#0d9488;font-weight:700}
+.doc-rx table{width:100%;border-collapse:collapse;font-size:13px}
+.doc-rx th{text-align:left;font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:#64748b;background:#f1f5f9;padding:7px 8px}
+.doc-rx td{padding:9px 8px;border-bottom:1px solid #e2e8f0;vertical-align:top}.doc-rx td em{color:#b45309;font-style:italic}
+.doc-sub{display:block;color:#475569;font-size:12px}.doc-code{margin-left:6px;padding:0 6px;border-radius:999px;background:#eef2ff;color:#3730a3;font-size:10.5px;font-weight:700}
+.doc-empty{color:#94a3b8;font-style:italic}
+.doc-section{padding:9px 0;border-bottom:1px solid #f1f5f9}.doc-section h2{display:flex;gap:10px;align-items:baseline;margin:0 0 2px;font-size:13px;color:#0f766e}
+.doc-section h2 span{font-size:10.5px;color:#94a3b8;font-variant-numeric:tabular-nums}.doc-section p{margin:0 0 0 30px}
+.doc-section-blank p{color:#94a3b8;font-style:italic}.doc-evidence{font-size:11px;color:#64748b;font-style:italic}
+.doc-patient-lang{margin-top:18px;padding:14px 16px;border-radius:10px;background:#f0fdfa;border:1px solid #99f6e4}
+.doc-patient-lang h2{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#0f766e}.doc-patient-lang p{margin:0;font-size:16px;line-height:1.8}
+.doc-flagged{margin-top:6px!important;font-size:12px!important;color:#b45309}
+.doc-footer{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:end;margin-top:34px}
+.doc-footer p{margin:0;font-size:10.5px;color:#64748b;grid-row:1;grid-column:1}
+.doc-sign{grid-column:2;display:grid;justify-items:center;font-weight:600;font-size:12.5px;min-width:190px}.doc-sign small{color:#64748b;font-weight:400}
+.doc-sign-line{width:100%;border-top:1px solid #0f172a;margin-bottom:4px}
+@media(max-width:700px){.doc-sheet{padding:0 18px 20px}.doc-letterhead{flex-direction:column;align-items:flex-start}.doc-doctor{text-align:left}.doc-rx{grid-template-columns:1fr}.doc-rx table{font-size:11.5px}}
+
+/* Print / Save as PDF: only the document, on A4 */
+@media print{
+  @page{size:A4;margin:12mm}
+  body *{visibility:hidden!important}
+  .doc-sheet,.doc-sheet *{visibility:visible!important}
+  .doc-sheet{position:absolute;left:0;top:0;width:100%;max-width:none;margin:0;box-shadow:none;border-radius:0;padding:0 4mm}
+  .MuiDialog-container,.MuiDialog-paper,.MuiDialogContent-root{display:block!important;height:auto!important;max-height:none!important;overflow:visible!important;background:white!important}
+  .doc-section,.doc-rx tr,.doc-patient-lang{break-inside:avoid}
+}
+.questions-card{margin-top:6px;padding:12px 14px;border:1px solid #dbeafe;border-radius:12px;background:#f8fbff}
+.questions-card h3{margin:0;font-size:14px}.questions-card p{margin:2px 0 6px;color:var(--muted);font-size:12px}.questions-card ol{margin:0;padding-left:20px;font-size:13.5px}

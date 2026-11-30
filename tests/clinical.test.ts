@@ -49,21 +49,22 @@ test('prescription grounding removes unsupported medication names and doses',()=
 
 test('model output maps to sections in order, with blanks for unstated sections and no stray medicines', async () => {
   const { toDraft, sections, sectionKey } = await import('../lib/clinical.ts');
-  const output = { sections: Object.fromEntries(sections.discharge.map((label, i) => [sectionKey(label), i === 3 ? 'Acute gastroenteritis' : ''])), flags: [] };
+  const output = { sections: Object.fromEntries(sections.discharge.map((label, i) => [sectionKey(label), { text: i === 3 ? 'Acute gastroenteritis' : '', evidence: i === 3 ? ['Diagnosis acute gastroenteritis'] : [] }])), flags: [], questions: ['When were you admitted?'] };
   const draft = toDraft(output, 'discharge');
   assert.equal(draft.values.length, sections.discharge.length);
   assert.equal(draft.values[3], 'Acute gastroenteritis');
   assert.equal(draft.values[0], '');
   assert.deepEqual(draft.medicines, []);
+  assert.deepEqual(draft.questions, ['When were you admitted?']);
   const rx = toDraft({ medicines: [{ name: 'Amlodipine', strength: '5 mg', dose: 'one tablet', frequency: 'once daily', duration: '30 days', instructions: '' }], flags: [] }, 'prescription');
   assert.equal(rx.values.length, 0);
   assert.equal(rx.medicines[0]?.name, 'Amlodipine');
-  assert.throws(() => toDraft({ sections: {}, flags: [] }, 'scribe'));
+  assert.throws(() => toDraft({ sections: {}, flags: [], questions: [] }, 'scribe'));
 });
 
 test('filler such as "Unspecified" is turned back into a blank section, real content is kept', async () => {
   const { toDraft, sections, sectionKey } = await import('../lib/clinical.ts');
-  const fill = (value: string) => ({ sections: Object.fromEntries(sections.discharge.map((label) => [sectionKey(label), value])), flags: [] });
+  const fill = (value: string) => ({ sections: Object.fromEntries(sections.discharge.map((label) => [sectionKey(label), { text: value, evidence: [] }])), flags: [], questions: [] });
   for (const value of ['Unspecified', 'Not mentioned.', 'N/A', 'not documented']) assert.equal(toDraft(fill(value), 'discharge').values[4], '');
   assert.equal(toDraft(fill('No discharge medicines prescribed'), 'discharge').values[8], 'No discharge medicines prescribed');
 });
@@ -88,4 +89,30 @@ test('a value at the end of a spoken sentence still matches the dictation; decim
   assert.equal(checked.medicines[0]?.strength, '2.5 milligrams');
   assert.equal(checked.flags.length, 0);
   assert.equal(groundPrescription({ ...draft, medicines: [{ ...draft.medicines[0]!, strength: '25 milligrams' }] }, 'amlodipine 2.5 milligrams one tablet once daily after breakfast for 30 days').medicines[0]?.strength, '');
+});
+
+test('allergy check catches the named drug and its class; shorthand follows the spoken frequency', async () => {
+  const { allergyAlerts, frequencyCode, SPEECH_KEYTERMS } = await import('../lib/medicines.ts');
+  assert.ok(SPEECH_KEYTERMS.length <= 50);
+  const alerts = allergyAlerts(['Amoxicillin', 'Paracetamol', 'Cefixime'], 'Penicillin');
+  assert.equal(alerts.length, 2);
+  assert.equal(alerts[0]?.severity, 'error');
+  assert.match(alerts[0]!.message, /penicillin/);
+  assert.equal(alerts[1]?.severity, 'warning');
+  assert.equal(allergyAlerts(['Ibuprofen'], 'sulfa, NSAIDs').length, 1);
+  assert.equal(allergyAlerts(['Paracetamol'], 'Penicillin').length, 0);
+  assert.equal(allergyAlerts(['Amoxicillin'], '').length, 0);
+  assert.deepEqual(['twice a day', 'once daily in the morning', 'three times a day', 'at bedtime', 'when needed for fever', 'weekly'].map(frequencyCode), ['BD', 'OD', 'TDS', 'HS', 'SOS', '']);
+});
+
+test('evidence quotes must occur in the source; an unsupported section is flagged', async () => {
+  const { groundEvidence, sections } = await import('../lib/clinical.ts');
+  const labels = sections.discharge;
+  const values = labels.map((_, i) => (i === 3 ? 'Acute gastroenteritis' : i === 5 ? 'IV fluids for 2 days' : ''));
+  const evidence = labels.map((_, i) => (i === 3 ? ['Diagnosis, acute gastroenteritis.'] : i === 5 ? ['given antibiotics for a week'] : []));
+  const checked = groundEvidence({ values, medicines: [], flags: [], evidence }, 'Diagnosis acute gastroenteritis. She was given IV fluids for 2 days.', labels);
+  assert.deepEqual(checked.evidence?.[3], ['Diagnosis, acute gastroenteritis.']);
+  assert.deepEqual(checked.evidence?.[5], []);
+  assert.equal(checked.flags.length, 1);
+  assert.match(checked.flags[0]!, /Treatment provided/);
 });

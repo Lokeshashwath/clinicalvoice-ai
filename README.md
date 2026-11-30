@@ -1,6 +1,7 @@
 # ClinicalVoice AI
 
-**Voice-first clinical workspace for India.** A patient speaks Kannada, Hindi, Tamil, Telugu or English; the doctor
+**Voice-first clinical workspace for India.** A patient speaks any of eleven Indian languages (Hindi, Kannada, Tamil, Telugu, Malayalam,
+Marathi, Bengali, Gujarati, Punjabi, Odia or English); the doctor
 reads it in their own language and answers by voice; the patient hears the answer in theirs. When the visit ends,
 the doctor's voice becomes the paperwork: clinical notes, prescriptions and discharge summaries, drafted for review.
 
@@ -18,7 +19,7 @@ the doctor's voice becomes the paperwork: clinical notes, prescriptions and disc
 
 | For | What changes |
 |---|---|
-| **Patients** | Speak in your own language. The doctor reads what you said, and you hear the answer spoken back in your language. |
+| **Patients** | Speak in your own language. The doctor reads what you said, and you hear the answer spoken back in your language. At the end, the prescription and discharge instructions are explained to you, aloud, in your language. |
 | **Doctors** | Talk instead of typing. The conversation becomes clinical notes; a dictation becomes a prescription or a discharge summary. Unclear doses are flagged, never guessed. |
 | **Hospitals** | Fewer language barriers in OPD and the wards, less time on paperwork, and no AI draft leaves the system without a clinician's review. |
 
@@ -27,9 +28,9 @@ the doctor's voice becomes the paperwork: clinical notes, prescriptions and disc
 | Workflow | Voice in | Out |
 |---|---|---|
 | **Voice Translator** | Doctor and patient each press their microphone (or **←** / **→**) and speak | Transcript in the original language, translation for the other side, spoken playback |
-| **Medical Scribe** | The translated conversation, or a recording | Structured clinical note or SOAP note, blank where nothing was said |
-| **Voice Prescription** | The doctor dictates (or presses **R**) | Medicine, strength, dose, frequency, duration, instructions, each checked against the doctor's own words |
-| **Discharge Summary** | A dictation of any length (cut into 25-second parts automatically) | Ten-section summary with gaps flagged, PDF after review |
+| **Medical Scribe** | The translated conversation, or a recording | Structured or SOAP note; every section shows the exact words it came from; blank where nothing was said; questions that would complete the record |
+| **Voice Prescription** | The doctor dictates (or presses **R**) | Medicine, strength, dose, frequency (with OD/BD/TDS shorthand), duration, instructions, each checked against the doctor's own words; allergy check against the patient's reported allergies; explained to the patient in their language |
+| **Discharge Summary** | A dictation of any length (cut into 25-second parts automatically) | Ten-section summary with the source of every line, gaps flagged, discharge instructions explained to the patient in their language |
 
 ### Keyboard shortcuts
 
@@ -40,6 +41,13 @@ the doctor's voice becomes the paperwork: clinical notes, prescriptions and disc
 | **R** | Same-language consultation, Scribe, Prescription, Discharge | Start or stop recording |
 
 Shortcuts are ignored while typing in a field or using a menu.
+
+### Documents
+
+Notes, prescriptions and discharge summaries are designed documents: clinic letterhead with the doctor's name and
+registration number, a patient strip (name, age, date, language, allergies), a ℞ table or numbered sections, the
+patient's instructions in their own language, and a signature block. **Preview** shows it; **Print / Save as PDF**
+keeps every Indian script; **Download PDF** gives an English PDF with the same design.
 
 ## Tested with real speech
 
@@ -64,7 +72,13 @@ voice ("Tablet Amlodipine" was once heard as "omeprazole"), which is why every m
 - **Numbers must survive translation.** If a dose, frequency or duration is dropped or changed (checked across
   Kannada, Devanagari, Tamil and Telugu digits and English, Kannada and Hindi number words), the turn is flagged.
 - **Flagged translations are not spoken aloud** until the wording is confirmed with the speaker.
-- **Nothing is invented.** Every document section is its own field: a section nobody spoke about stays blank.
+- **Nothing is invented.** Every document section is its own field: a section nobody spoke about stays blank. Each
+  filled section must quote the words it came from; a quote that is not in the source is dropped and the section is
+  flagged.
+- **Allergy check.** Each medicine is compared with the patient's reported allergies, by name and by drug class
+  (a penicillin allergy flags amoxicillin; cephalosporins get a cross-reactivity caution).
+- **Questions, not diagnoses.** The scribe lists questions that would complete the record (how long, which medicines,
+  allergies). It never suggests a diagnosis, test or treatment.
 - **Prescriptions are grounded.** Each medicine field must appear in the doctor's own words, or it is cleared and
   flagged for confirmation.
 - **Review before export.** Every document is an AI draft until the clinician reviews and approves it.
@@ -86,7 +100,7 @@ flowchart LR
 
 | Step | Provider | Why |
 |---|---|---|
-| Speech to text | **Sarvam AI** `saaras:v4` (OpenAI as fallback for English) | Exact Kannada and Indian-accented English where Whisper failed |
+| Speech to text | **Sarvam AI** `saaras:v4`, with medicine names as hints (OpenAI as fallback for English) | Exact Kannada, Marathi, Malayalam and Bengali and Indian-accented English where Whisper failed; the hints turned a misheard "omeprazole" back into "Amlodipine" |
 | Translation and drafting | **OpenAI** (`OPENAI_TRANSLATION_MODEL`, `OPENAI_TEXT_MODEL`; tested with `gpt-6.2-sol`, low reasoning effort) | Kept doses intact in every test run |
 | Spoken playback | **Sarvam AI** `bulbul:v4-flash` Indian voices | Natural voices for all five languages, including Telugu |
 
@@ -129,12 +143,13 @@ Put it behind an HTTPS reverse proxy. Set `LIVE_ACCESS_CODE` on a public deploym
 npm run lint && npm run typecheck && npm test && npm run build
 ```
 
-Nine unit tests cover draft validation, prescription grounding, number checks across scripts and the section mapping.
+Eleven unit tests cover draft validation, prescription grounding, evidence grounding, number checks across scripts, the allergy check and frequency shorthand, and the section mapping.
 
 ## Limitations
 
 - A demonstration: no accounts, no database; the session is saved in the browser it was used in.
-- Drug interactions and dose ranges are not checked; medicine names are not matched to a catalogue.
+- Drug interactions and dose ranges are not checked, and the allergy check knows only common drug classes; medicine
+  names are not matched to a catalogue.
 - Kannada and Hindi output should be reviewed by native speakers before clinical use.
 - PDFs use built-in fonts best suited to English text.
 

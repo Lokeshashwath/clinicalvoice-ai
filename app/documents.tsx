@@ -1,9 +1,13 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, MenuItem, Skeleton, TextField } from '@mui/material';
-import { Check, ClipboardList, Copy, Download, Eye, FileText, FlaskConical, Pill, Plus, RefreshCw, Sparkles, Trash2 } from 'lucide-react';
-import { emptyMedicine, medicineFields, medicineKeys, sections } from '../lib/clinical';
-import type { Draft, Kind } from '../lib/clinical';
+import { Check, ClipboardList, Copy, Download, Eye, FileText, FlaskConical, Pill, Plus, Printer, RefreshCw, Sparkles, Trash2 } from 'lucide-react';
+import { emptyMedicine, languages, medicineFields, medicineKeys, sections } from '../lib/clinical';
+import { allergyAlerts, frequencyCode } from '../lib/medicines';
+import { clinicName, DocumentSheet, documentTitles } from './document-sheet';
+import type { DocumentDetails, Explanation } from './document-sheet';
+import { PatientExplain } from './patient-explain';
+import type { Draft, Kind, Language } from '../lib/clinical';
 import { downloadDocument } from '../lib/pdf';
 import { consultationDraft, sampleDraft, sampleText } from '../lib/samples';
 import type { Mode } from './workspace';
@@ -17,8 +21,8 @@ const config={
   prescription:{title:'Voice Prescription',draft:'Prescription',description:'Extract only the medication instructions provided by the doctor.',label:'Doctor’s dictation',icon:Pill,color:'purple'},
   discharge:{title:'Discharge Summary',draft:'Discharge Summary',description:'Organize your dictated admission and discharge details into a reviewable summary.',label:'Admission and discharge notes',icon:FileText,color:'amber'},
 };
-const blankPatient={patient:'',age:'',date:'',doctor:''};
-export function Documents({kind,revision=0,mode,scenario,liveConfigured,registered,consultationReport,prescriptionSource}:{kind:Kind;revision?:number;mode:Mode;scenario:string;liveConfigured:boolean;registered:PatientRegistration|null;consultationReport:string|null;prescriptionSource:string}) {
+const blankPatient:DocumentDetails={patient:'',age:'',date:'',doctor:'',reg:'',allergies:''};
+export function Documents({kind,revision=0,mode,scenario,liveConfigured,registered,consultationReport,prescriptionSource,patientLanguage='kn'}:{kind:Kind;revision?:number;patientLanguage?:Language;mode:Mode;scenario:string;liveConfigured:boolean;registered:PatientRegistration|null;consultationReport:string|null;prescriptionSource:string}) {
   // Saved per page and per hand-off (revision): new content pushed into this page starts fresh.
   const saved=(name:string)=>'doc:'+kind+':'+revision+':'+name;
   const settings=config[kind];
@@ -32,7 +36,11 @@ export function Documents({kind,revision=0,mode,scenario,liveConfigured,register
   const [review,setReview]=useState(false);
   const [error,setError]=useState('');
   const [notice,setNotice]=useState('');
-  const [patient,setPatient]=usePersistentState(saved('patient'),registered?{...blankPatient,patient:registered.name,age:registered.age}:scenario&&kind==='prescription'?{...blankPatient,patient:'Maya Rao',age:'34'}:blankPatient);
+  // Patient and doctor details shown on every document (allergies feed the prescription's allergy check).
+  const detailFields:{key:keyof DocumentDetails;label:string}[]=[{key:'patient',label:'Patient name'},{key:'age',label:'Age'},{key:'date',label:'Date'},{key:'doctor',label:'Doctor name'},{key:'reg',label:'Doctor reg. no.'},...(kind==='prescription'?[{key:'allergies' as const,label:'Allergies'}]:[])];
+  const [explanation,setExplanation]=usePersistentState<Explanation|null>(saved('explain'),null);
+  const explainLanguage:Language=registered?.language??patientLanguage;
+  const [patient,setPatient]=usePersistentState<DocumentDetails>(saved('patient'),registered?{...blankPatient,patient:registered.name,age:registered.age,allergies:registered.allergies}:scenario&&kind==='prescription'?{...blankPatient,patient:'Maya Rao',age:'34'}:blankPatient);
   const sampleSource=consultationReport??sampleText[kind];
   const getSampleDraft=(soapFormat:boolean)=>consultationReport!==null?consultationDraft(soapFormat):sampleDraft(kind,soapFormat);
   const pending=useRef<AbortController|null>(null);
@@ -86,7 +94,7 @@ export function Documents({kind,revision=0,mode,scenario,liveConfigured,register
     catch{setError('Clipboard access is unavailable. You can copy from the preview.');}
   }
   async function exportPdf() {
-    try{await downloadDocument(settings.draft,documentText(),mode);}
+    try{if(!draft)return;await downloadDocument({kind,title:documentTitles[kind],clinic:clinicName,approved,languageName:languages[explainLanguage].name,details:patient,draft,labels,patientLanguageNote:explanation&&explanation.language!=='en'?'Instructions for the patient in '+languages[explanation.language].name+' are on the printed copy (Preview, then Print / Save as PDF).':undefined});}
     catch{setError('The PDF could not be downloaded. Please retry.');}
   }
   return <>
@@ -98,7 +106,7 @@ export function Documents({kind,revision=0,mode,scenario,liveConfigured,register
     {error&&<Alert severity="warning" onClose={()=>setError('')}>{error}</Alert>}{notice&&<Alert severity="success" onClose={()=>setNotice('')}>{notice}</Alert>}
     <div className={'document-grid '+(kind==='prescription'?'prescription-grid':'')}>
       <section className="card input-card"><div className="section-heading"><div><h2>{kind==='scribe'?'Consultation workspace':'Source details'}</h2><p>Record your voice or enter synthetic information manually.</p></div></div>
-        {kind==='prescription'&&<div className="patient-fields">{([{key:'patient',label:'Patient name (optional)'},{key:'age',label:'Age'},{key:'date',label:'Date'},{key:'doctor',label:'Doctor name'}] as const).map(field=><TextField key={field.key} size="small" type={field.key==='date'?'date':field.key==='age'?'number':'text'} label={field.label} value={patient[field.key]} disabled={busy} onChange={event=>{setPatient({...patient,[field.key]:event.target.value});setApproved(false);}} slotProps={field.key==='date'?{inputLabel:{shrink:true}}:undefined}/>)}</div>}
+        <div className="patient-fields">{detailFields.map(field=><TextField key={field.key} size="small" type={field.key==='date'?'date':field.key==='age'?'number':'text'} label={field.label} value={patient[field.key]??''} disabled={busy} onChange={event=>{setPatient({...patient,[field.key]:event.target.value});setApproved(false);}} slotProps={field.key==='date'?{inputLabel:{shrink:true}}:undefined}/>)}</div>
         <Recorder recorder={recorder} disabled={sample||!liveConfigured||busy} canPause={kind==='scribe'} shortcut={{key:'R',label:'R'}} status={sample?'Switch to Live AI in Settings to record':undefined}/>
         {kind==='scribe'&&<TextField select fullWidth size="small" label="Note format" value={soap?'soap':'structured'} disabled={busy||recording} onChange={event=>{const next=event.target.value==='soap';setSoap(next);setApproved(false);setDraft(sample&&input===sampleSource?getSampleDraft(next):null);}}><MenuItem value="structured">Structured clinical note</MenuItem><MenuItem value="soap">SOAP</MenuItem></TextField>}
         <TextField multiline minRows={5} fullWidth label={settings.label} value={input} disabled={busy||recording} onChange={event=>{setInput(event.target.value);setDraft(null);setApproved(false);}} error={!sample&&input.length>12000} helperText={kind==='prescription'?'Enter only medication orders confirmed by the doctor.':!sample&&input.length>12000?'Shorten the source to 12,000 characters before generating.':undefined} slotProps={{htmlInput:{readOnly:sample}}}/>
@@ -109,15 +117,15 @@ export function Documents({kind,revision=0,mode,scenario,liveConfigured,register
         {draft.flags.map((flag,index)=><Alert key={index} severity="warning">{flag}</Alert>)}
         {missingFields.map(message=><Alert key={message} severity="warning">{message}</Alert>)}
         {kind==='prescription'?<>
-          {!draft.medicines.length&&<Alert severity="info">No explicitly ordered medicines were found.</Alert>}
-          {draft.medicines.length>0&&<div className="medicine-scroll"><table><thead><tr>{medicineFields.map(label=><th key={label} scope="col">{label}</th>)}<th scope="col">Remove</th></tr></thead><tbody>{draft.medicines.map((med,row)=><tr key={row}>{medicineKeys.map((key,index)=><td key={key}><TextField size="small" value={med[key]} slotProps={{htmlInput:{'aria-label':medicineFields[index]+' for medicine '+(row+1)}}} onChange={event=>update({...draft,medicines:draft.medicines.map((item,i)=>i===row?{...item,[key]:event.target.value}:item)})}/></td>)}<td><IconButton aria-label={'Remove medicine '+(row+1)} onClick={()=>update({...draft,medicines:draft.medicines.filter((_,index)=>index!==row)})}><Trash2 size={16}/></IconButton></td></tr>)}</tbody></table></div>}
+          {!draft.medicines.length&&<Alert severity="info">No explicitly ordered medicines were found.</Alert>}{allergyAlerts(draft.medicines.map(medicine=>medicine.name),patient.allergies??'').map(alert=><Alert key={alert.message} severity={alert.severity}><strong>Allergy check:</strong> {alert.message}</Alert>)}
+          {draft.medicines.length>0&&<div className="medicine-scroll"><table><thead><tr>{medicineFields.map(label=><th key={label} scope="col">{label}</th>)}<th scope="col">Remove</th></tr></thead><tbody>{draft.medicines.map((med,row)=><tr key={row}>{medicineKeys.map((key,index)=><td key={key}><TextField size="small" value={med[key]} slotProps={{htmlInput:{'aria-label':medicineFields[index]+' for medicine '+(row+1)}}} onChange={event=>update({...draft,medicines:draft.medicines.map((item,i)=>i===row?{...item,[key]:event.target.value}:item)})}/>{key==='frequency'&&frequencyCode(med.frequency)&&<span className="freq-code">{frequencyCode(med.frequency)}</span>}</td>)}<td><IconButton aria-label={'Remove medicine '+(row+1)} onClick={()=>update({...draft,medicines:draft.medicines.filter((_,index)=>index!==row)})}><Trash2 size={16}/></IconButton></td></tr>)}</tbody></table></div>}
           <Button startIcon={<Plus size={16}/>} onClick={()=>update({...draft,medicines:[...draft.medicines,{...emptyMedicine}]})}>Add medicine row</Button>
           <small className="muted">Demonstration draft only. Invalid as a clinical prescription.</small>
-        </>:<div className="draft-fields">{labels.map((label,index)=><TextField key={label} label={label} size="small" multiline fullWidth value={draft.values[index]||''} placeholder="Unspecified" slotProps={{inputLabel:{shrink:true}}} onChange={event=>update({...draft,values:draft.values.map((value,i)=>i===index?event.target.value:value)})}/>)}</div>}
-        <div className="document-actions"><Button size="small" startIcon={<Copy size={16}/>} disabled={!documentText()} onClick={()=>void copy()}>Copy</Button><Button size="small" startIcon={<RefreshCw size={16}/>} disabled={!canGenerate} onClick={()=>void generate()}>Regenerate</Button><Button size="small" startIcon={<Eye size={16}/>} disabled={!documentText()} onClick={()=>setPreview(true)}>Preview</Button><Button size="small" variant="contained" startIcon={<Check size={16}/>} disabled={approved||!documentText()||(kind==='prescription'&&!draft.medicines.some(medicine=>medicine.name.trim()))} onClick={()=>setReview(true)}>Review and approve</Button><Button size="small" variant="outlined" startIcon={<Download size={16}/>} disabled={!approved} onClick={()=>void exportPdf()}>Download PDF</Button></div>
+        </>:<div className="draft-fields">{labels.map((label,index)=><div key={label} className="draft-field"><TextField label={label} size="small" multiline fullWidth value={draft.values[index]||''} placeholder="Unspecified" slotProps={{inputLabel:{shrink:true}}} onChange={event=>update({...draft,values:draft.values.map((value,i)=>i===index?event.target.value:value)})}/>{!!draft.evidence?.[index]?.length&&<p className="evidence"><span>Source</span>{draft.evidence[index]!.map(quote=><q key={quote}>{quote}</q>)}</p>}</div>)}</div>}
+        {!!draft.questions?.length&&<section className="questions-card" aria-label="Questions to complete the record"><h3>Questions to complete the record</h3><p>Missing information only. Not a diagnosis or advice.</p><ol>{draft.questions.map(question=><li key={question}>{question}</li>)}</ol></section>}{(kind==='prescription'||kind==='discharge')&&!sample&&liveConfigured&&<PatientExplain kind={kind} draft={draft} language={explainLanguage} explanation={explanation} onExplained={setExplanation} disabled={busy}/>}<div className="document-actions"><Button size="small" startIcon={<Copy size={16}/>} disabled={!documentText()} onClick={()=>void copy()}>Copy</Button><Button size="small" startIcon={<RefreshCw size={16}/>} disabled={!canGenerate} onClick={()=>void generate()}>Regenerate</Button><Button size="small" startIcon={<Eye size={16}/>} disabled={!documentText()} onClick={()=>setPreview(true)}>Preview</Button><Button size="small" variant="contained" startIcon={<Check size={16}/>} disabled={approved||!documentText()||(kind==='prescription'&&!draft.medicines.some(medicine=>medicine.name.trim()))} onClick={()=>setReview(true)}>Review and approve</Button><Button size="small" variant="outlined" startIcon={<Download size={16}/>} disabled={!approved} onClick={()=>void exportPdf()}>Download PDF</Button></div>
       </div>:<div className="empty document-empty"><span className={'feature-icon '+settings.color}><settings.icon size={24}/></span><p>Your draft will appear here</p><small>{sample?'Load a sample to preview the workflow.':'Provide source details, then generate a draft.'}</small></div>}
       </section>
     </div>
-    <Dialog open={preview||review} onClose={()=>{setPreview(false);setReview(false);}} maxWidth="sm" fullWidth><DialogTitle>{review?'Review demonstration draft':settings.draft+' preview'}</DialogTitle><DialogContent><Alert severity="info">Synthetic data only. {review?'Confirm that you reviewed each section against the source and resolved any flagged details.':'Demonstration draft for clinician review.'}</Alert><pre className="preview-text">{documentText()}</pre></DialogContent><DialogActions><Button onClick={()=>{setPreview(false);setReview(false);}}>Close</Button>{review&&<Button variant="contained" onClick={()=>{setApproved(true);setReview(false);setNotice('Draft reviewed. PDF export is ready.');}}>Confirm review</Button>}</DialogActions></Dialog>
+    <Dialog open={preview||review} onClose={()=>{setPreview(false);setReview(false);}} maxWidth="md" fullWidth className="document-dialog"><DialogTitle>{review?'Review demonstration draft':settings.draft+' preview'}</DialogTitle><DialogContent><Alert severity="info">Synthetic data only. {review?'Confirm that you reviewed each section against the source and resolved any flagged details.':'Demonstration draft for clinician review.'}</Alert>{draft&&<DocumentSheet kind={kind} draft={draft} labels={labels} details={patient} language={explainLanguage} explanation={explanation&&explanation.english?explanation:null} approved={approved}/>}</DialogContent><DialogActions><Button startIcon={<Printer size={16}/>} onClick={()=>window.print()}>Print / Save as PDF</Button><Button onClick={()=>{setPreview(false);setReview(false);}}>Close</Button>{review&&<Button variant="contained" onClick={()=>{setApproved(true);setReview(false);setNotice('Draft reviewed. PDF export is ready.');}}>Confirm review</Button>}</DialogActions></Dialog>
   </>;
 }

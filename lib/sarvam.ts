@@ -2,12 +2,15 @@
 // Used only when SARVAM_API_KEY is set. Server-side only; nothing here logs audio or text.
 import { languages } from './clinical';
 import type { Language } from './clinical';
+import { SPEECH_KEYTERMS } from './medicines';
 
 const BASE = 'https://api.sarvam.ai';
 // Persona per language (bulbul:v4-flash). Override with SARVAM_TTS_VOICES='{"kn":"..."}'.
+// Sarvam has no Malayalam or Odia persona; any v4 persona speaks the language given by language_code.
 const VOICES: Record<Language, string> = {
-  en: 'simran_en_customer', hi: 'shubh_hi_customer', kn: 'chaitra_kn_conversation',
-  ta: 'gokul_ta_narration', te: 'kavitha_te_conversation',
+  en: 'simran_en_customer', hi: 'shubh_hi_customer', kn: 'chaitra_kn_conversation', ta: 'gokul_ta_narration',
+  te: 'kavitha_te_conversation', ml: 'kavitha_te_conversation', mr: 'nilesh_mr_conversation', bn: 'arnab_bn_conversation',
+  gu: 'bhavik_gu_conversation', pa: 'anand_pa_conversation', or: 'kavitha_te_conversation',
 };
 
 export class SarvamError extends Error {
@@ -48,10 +51,13 @@ export async function sarvamTranscribe(file: File, language: Language, signal: A
   // Browsers label recordings "audio/webm;codecs=opus"; Sarvam accepts only the bare type ("audio/webm").
   const bare = new Blob([await file.arrayBuffer()], { type: file.type.split(';')[0]?.trim() || 'audio/webm' });
   form.append('file', bare, file.name || 'recording.webm');
-  form.append('model', process.env.SARVAM_STT_MODEL || 'saaras:v4');
+  const model = process.env.SARVAM_STT_MODEL || 'saaras:v4';
+  form.append('model', model);
   // English: "transcribe" (numbers as digits: 650). Indian languages: "codemix", which keeps English medicine
   // names in English letters inside Kannada or Hindi speech.
   form.append('mode', language === 'en' ? 'transcribe' : 'codemix');
+  // Medicine names and dosing words as hints: they turn sound-alikes ("omeprazole") back into what was said.
+  if (model.startsWith('saaras:v4')) form.append('keyterms', JSON.stringify(SPEECH_KEYTERMS));
   form.append('language_code', languages[language].locale);
   const body = await call('/speech-to-text', { method: 'POST', body: form }, signal);
   return String(body.transcript ?? '').trim();
