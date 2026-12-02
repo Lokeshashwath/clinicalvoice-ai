@@ -57,7 +57,8 @@ function Shell({liveConfigured,accessRequired}:{liveConfigured:boolean;accessReq
   // The Live AI access code a visitor entered, kept for this browser tab only (see app/voice.tsx).
   const [accessCode,setAccessCodeState]=useState(getAccessCode);
   const [page,setPage]=usePersistentState<Page>('page','overview');
-  const [mode,setMode]=usePersistentState<Mode>('mode',liveConfigured&&!accessRequired?'Live AI':'Sample demo');
+  // Opens in Live AI whenever a server key exists; the new storage key moves browsers that saved the old Sample demo default.
+  const [mode,setMode]=usePersistentState<Mode>('modeDefaultLive',liveConfigured?'Live AI':'Sample demo');
   const [scenario,setScenario]=usePersistentState('scenario','');
   const [launch,setLaunch]=usePersistentState('launch','kn');
   const [revision,setRevision]=usePersistentState('revision',0);
@@ -83,7 +84,7 @@ function Shell({liveConfigured,accessRequired}:{liveConfigured:boolean;accessReq
     }
     setMode('Sample demo');navigate(selected.page,selected.id);
   }
-  function reset() {clearSaved();setRegistered(null);setScenario('');setConsultationReport(null);setPrescriptionSource('');setRevision(value=>value+1);setTurns([]);setDoctorLanguage('en');setPatientLanguage('kn');setMode(liveConfigured&&!accessRequired?'Live AI':'Sample demo');setLaunch('kn');setPanel(null);navigate('overview');}
+  function reset() {clearSaved();setRegistered(null);setScenario('');setConsultationReport(null);setPrescriptionSource('');setRevision(value=>value+1);setTurns([]);setDoctorLanguage('en');setPatientLanguage('kn');setMode(liveConfigured?'Live AI':'Sample demo');setLaunch('kn');setPanel(null);navigate('overview');}
   function openReport() {
     const dialogue=turns.filter(turn=>!turn.flags.length).map(turn=>turn.speaker+': '+turn.original+(turn.translated?'\nTranslation ('+turn.to+'): '+turn.translated:''));
     const intake=registered&&mode==='Live AI'?patientIntake(registered):[];
