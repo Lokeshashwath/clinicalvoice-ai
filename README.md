@@ -11,9 +11,8 @@ the doctor's voice becomes the paperwork: clinical notes, prescriptions and disc
 > **Demonstration only.** Use synthetic (made-up) patients. Drafts require clinician review; nothing here diagnoses
 > or prescribes on its own, and no regulatory certification is claimed.
 
-- **Live demo:** https://voice.wamigo.cloud opens in *Live AI* (real microphone), which asks for an access code,
-  given with the hackathon submission, so the AI credits are not open to the internet. *Sample demo* (Settings) works
-  for everyone.
+- **Live demo:** https://voice.wamigo.cloud opens in *Live AI* (real microphone), open to everyone with no access
+  code. *Sample demo* (Settings) shows the built-in synthetic scenarios.
 - **Demo video:** see the submission (real speech through the live app; voices are synthetic).
 
 ## Why voice
@@ -127,7 +126,7 @@ docker build -t clinicalvoice .
 docker run -d -p 127.0.0.1:3030:3000 --env-file .env.production --memory 512m clinicalvoice
 ```
 
-Put it behind an HTTPS reverse proxy. Set `LIVE_ACCESS_CODE` on a public deployment: Live AI, still the default mode, then
+Put it behind an HTTPS reverse proxy. To keep AI credits private, set `LIVE_ACCESS_CODE`: Live AI, still the default mode, then
 requires that code (entered in Settings), while Sample demo stays open to everyone.
 
 | Variable | Purpose |
